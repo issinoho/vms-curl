@@ -37,7 +37,11 @@ VMS files in `vmsport/`.
 
 ## Status
 
-**Released: [v8.23.0-vms1](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms1)** for
+> **Security:** use v8.23.0-vms2 or later for `-O` and `-OJ` with servers you do not trust. Earlier kits (v8.23.0-vms1 and before) could be made to write
+> outside the current directory on OpenVMS, through a name in VMS syntax or one whose first
+> part is a logical name. **The IA64 kit (v8.22.0-vms2) has no fix yet** (its build node is unavailable).
+
+**Released: [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2)** for
 x86-64 and Alpha, linked with zlib 1.4 and zstd 1.6.0 and shipping Mozilla's root store as of
 5 November 2026. IA64 stays on [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2)
 for now (its build node is unavailable); an 8.23.0 IA64 kit will follow.
@@ -46,10 +50,10 @@ for now (its build node is unavailable); an 8.23.0 IA64 kit will follow.
 |---|---|---|---|
 | curl version of the newest kit | 8.22.0 (8.23.0 to follow) | **8.23.0** | **8.23.0** |
 | Builds with upstream's `build_vms.com` | yes (8.22.0) | yes | yes |
-| Smoke test (HTTP, HTTPS with the default CA bundle, `--compressed` with gzip and zstd, batch output, errors) | 10/10 (8.22.0) | 10/10 | 10/10 |
+| Smoke test (HTTP, HTTPS with the default CA bundle, `--compressed` with gzip and zstd, batch output, errors, names that try to leave the directory) | 10/10 (8.22.0) | 12/12 | 12/12 |
 | Kit install (version, HTTPS with the kit's CA bundle, side by side with VSI's CURL kit), remove | clean (8.22.0) | clean | clean |
 | Form post from a batch job | yes (8.22.0) | yes (8.22.0; not rerun) | n/a |
-| PCSI kit | [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2): `ISSINOHO-I64VMS-VMSCURL-V0822-0E2-1.PCSI` | [v8.23.0-vms1](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms1): `ISSINOHO-X86VMS-VMSCURL-V0823-0E1-1.PCSI` | [v8.23.0-vms1](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms1): `ISSINOHO-AXPVMS-VMSCURL-V0823-0E1-1.PCSI` |
+| PCSI kit | [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2): `ISSINOHO-I64VMS-VMSCURL-V0822-0E2-1.PCSI` | [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2): `ISSINOHO-X86VMS-VMSCURL-V0823-0E2-1.PCSI` | [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2): `ISSINOHO-AXPVMS-VMSCURL-V0823-0E2-1.PCSI` |
 
 On Alpha, VSI C V7.4-002 builds with `/FLOAT=IEEE_FLOAT` (upstream's `build_vms.com` already
 detects Alpha and selects it; VSI C on Alpha defaults to G_FLOAT). The Alpha node has no Perl,
@@ -74,7 +78,7 @@ against the release's `SHA256SUMS`. A kit downloaded through a non-VMS system lo
 record format, so restore that first, then install it:
 
 ```
-$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:8192,MRS:8192,RAT:NONE) ISSINOHO-*-VMSCURL-V0823-0E1-1.PCSI
+$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:8192,MRS:8192,RAT:NONE) ISSINOHO-*-VMSCURL-V0823-0E2-1.PCSI
 $ PRODUCT INSTALL VMSCURL /PRODUCER=ISSINOHO /SOURCE=dev:[dir]
 $ @VMSCURL$ROOT:[000000]VMSCURL$SETUP.COM
 ```
@@ -140,6 +144,7 @@ and `IF .NOT. $STATUS` work.
 | 0010 | `generate_config_vms_h_curl.com`: compile in a default CA bundle given by the logical name `CURL_CA_BUNDLE_DEFAULT` at build time. |
 | 0011 | `src/tool_vms.h`: fix `VMS_STS()` (`<` for `<<`), which set the low bit of every error exit status and made `%CURL-E-` failures severity 3 (informational), so `ON ERROR` and `$SEVERITY` tests saw success. |
 | 0012 | `build_vms.com`, `generate_config_vms_h_curl.com`: link libzstd statically from `ZSTD$ROOT` and define `HAVE_ZSTD` (`Content-Encoding: zstd`). |
+| 0013 | `src/tool_vms.c`, `tool_operhlp.c`, `tool_cb_hdr.c`: an `-O` or `-OJ` name in VMS syntax or that is a logical name led out of the directory; `./` in front. |
 
 Patches 0002-0007 and 0011 fix upstream's VMS support or plain bugs and could go back to curl.
 

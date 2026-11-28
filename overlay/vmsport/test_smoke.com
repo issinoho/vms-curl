@@ -118,6 +118,37 @@ $ sev = $severity
 $ name = "TRADITIONAL parse style note on failure"
 $ gosub check_success
 $!
+$! Names from a URL that lead out of the directory through VMS syntax or a
+$! logical name must give ordinary files in it (example.com answers them with
+$! an error page, which is saved).  SMKLOG is the directory above, SMKFILE a file there.
+$ create/directory [.SMOKE.ESC]
+$ esc_back = f$environment("DEFAULT")
+$ set default [.SMOKE]
+$ esc_top = f$environment("DEFAULT")
+$ define/process/nolog SMKLOG 'esc_top'
+$ define/process/nolog SMKFILE 'esc_top'smkesc.txt
+$ set default [.ESC]
+$ define/user sys$error nla0:
+$ curl "-sS" "-g" "-O" "http://example.com/SMKLOG:smkesc.txt"
+$ sev = 2
+$ if f$search("SMKLOG^:smkesc.txt") .nes. "" .and. f$search("SMKLOG:smkesc.txt") .eqs. "" then sev = 1
+$ name = "a name from the server stays in the directory (SMKLOG:smkesc.txt)"
+$ gosub check_success
+$ if f$search("SMKLOG:smkesc.txt") .nes. "" then delete/nolog SMKLOG:smkesc.txt;*
+$ define/user sys$error nla0:
+$ curl "-sS" "-g" "-O" "http://example.com/SMKFILE"
+$ sev = 2
+$ if f$search("SMKFILE.") .nes. "" .and. f$search("SMKLOG:smkesc.txt") .eqs. "" then sev = 1
+$ name = "a name from the server stays in the directory (SMKFILE)"
+$ gosub check_success
+$ if f$search("SMKLOG:smkesc.txt") .nes. "" then delete/nolog SMKLOG:smkesc.txt;*
+$ delete/nolog *.*;*
+$ set default 'esc_back'
+$ set file/protection=o:rwed [.SMOKE]ESC.DIR
+$ delete/nolog [.SMOKE]ESC.DIR;
+$ deassign/process SMKLOG
+$ deassign/process SMKFILE
+$!
 $ write sys$output "SMOKE: ''pass' passed, ''fail' failed"
 $ deassign/process VMSCURL$ROOT
 $ delete/nolog [.SMOKE.SSL]*.*;*, [.SMOKE]*.TXT;*

@@ -1,0 +1,128 @@
+Subject: tool: -O and -OJ names in VMS syntax or via logical names
+
+A name whose first component is in VMS syntax or is a logical name leads out
+of the working directory on OpenVMS, although it is neither absolute nor has
+"..".  Put "./" in front (tool_vms.c), so that the C RTL takes it as an ordinary name.
+At the two places where Windows sanitizes such names.
+
+--- a/src/tool_vms.c	2026-11-28 22:41:32.985591149 +0000
++++ b/src/tool_vms.c	2026-11-28 22:41:32.985773502 +0000
+@@ -34,7 +34,10 @@
+ #include <descrip.h>
+ #include <jpidef.h>
+ #include <lib$routines.h>
++#include <lnmdef.h>
+ #include <ppropdef.h>
++#include <ssdef.h>
++#include <starlet.h>
+ 
+ #include "curlmsg_vms.h"
+ #include "tool_getparam.h"
+@@ -45,6 +48,49 @@
+ 
+ static int vms_shell = -1;
+ 
++/* Whether the LEN bytes at S are a logical name, in either case. Anything
++   but a clear "no such name" counts as yes. */
++static int is_logical_name(const char *s, size_t len)
++{
++  $DESCRIPTOR(table, "LNM$FILE_DEV");
++  struct dsc$descriptor_s name;
++  unsigned int attr = LNM$M_CASE_BLIND;
++  unsigned int status;
++
++  if(!len || len > LNM$C_NAMLENGTH)
++    return 0; /* cannot be one */
++  name.dsc$w_length = (unsigned short)len;
++  name.dsc$b_dtype = DSC$K_DTYPE_T;
++  name.dsc$b_class = DSC$K_CLASS_S;
++  name.dsc$a_pointer = (char *)s;
++  status = sys$trnlnm(&attr, &table, &name, 0, 0);
++  return status != SS$_NOLOGNAM && status != SS$_IVLOGNAM;
++}
++
++/* A file name from a URL or a server, made one that the C RTL takes
++   literally: "./" goes in front when its first component is in VMS syntax
++   or is a logical name, which would lead out of the current directory.
++   Takes NAME and returns it or its replacement; NULL when out of memory. */
++char *vms_literal_name(char *name)
++{
++  size_t len = strcspn(name, "/");
++  size_t base = strcspn(name, ";");
++  char *r;
++
++  if(!len || (len == 1 && name[0] == '.'))
++    return name;
++  if(strcspn(name, ":[]<>\"") >= len && !is_logical_name(name, len) &&
++     !(base < len && is_logical_name(name, base)))
++    return name;
++  r = curlx_malloc(strlen(name) + 3);
++  if(r) {
++    strcpy(r, "./");
++    strcat(r, name);
++  }
++  curlx_free(name);
++  return r;
++}
++
+ /* VMS has a DCL shell and also has Unix shells ported to it.
+  * When curl is running under a Unix shell, we want it to be as much
+  * like Unix as possible.
+--- a/src/tool_vms.h	2026-11-28 22:41:32.989280658 +0000
++++ b/src/tool_vms.h	2026-11-28 22:41:32.989338775 +0000
+@@ -37,6 +37,7 @@
+ int is_vms_shell(void);
+ void vms_special_exit(int code, int vms_show);
+ void vms_parse_style_hint(void);
++char *vms_literal_name(char *name);
+ 
+ #undef exit
+ #define exit(__code) vms_special_exit(__code, 0)
+--- a/src/tool_operhlp.c	2026-11-28 22:41:32.994907142 +0000
++++ b/src/tool_operhlp.c	2026-11-28 22:41:32.995129130 +0000
+@@ -28,6 +28,9 @@
+ #include "tool_doswin.h"
+ #include "tool_operhlp.h"
+ #include "tool_msgs.h"
++#ifdef __VMS
++#include "tool_vms.h"
++#endif
+ 
+ void clean_getout(struct OperationConfig *config)
+ {
+@@ -240,6 +243,12 @@
+       }
+ #endif /* _WIN32 || MSDOS */
+ 
++#ifdef __VMS
++      *filename = vms_literal_name(*filename);
++      if(!*filename)
++        return CURLE_OUT_OF_MEMORY;
++#endif
++
+       return CURLE_OK;
+     }
+   }
+--- a/src/tool_cb_hdr.c	2026-11-28 22:41:33.000339091 +0000
++++ b/src/tool_cb_hdr.c	2026-11-28 22:41:33.000726543 +0000
+@@ -34,6 +34,9 @@
+ #include "tool_cb_wrt.h"
+ #include "tool_operate.h"
+ #include "tool_libinfo.h"
++#ifdef __VMS
++#include "tool_vms.h"
++#endif
+ 
+ #ifdef _WIN32
+ #define BOLD    "\x1b[1m"
+@@ -227,6 +230,10 @@
+   }
+ #endif /* _WIN32 || MSDOS */
+ 
++#ifdef __VMS
++  copy = vms_literal_name(copy);
++#endif
++
+   return copy;
+ }
+ 

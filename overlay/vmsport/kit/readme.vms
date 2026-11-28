@@ -77,3 +77,10 @@ Output
 ------
 Output to the terminal, a batch log or a mailbox is written in records,
 one per line.  Use -o file to save a response exactly as received.
+
+Names from outside
+------------------
+A name that comes from a URL or a server (-O, -OJ) and whose first part is in VMS syntax
+([-]x, DEV:x) or is a logical name (x/y where X is a logical name) would
+lead out of the current directory.  Such a name gets "./" in front, so it
+gives an ordinary file there.  A name given with -o is used as it is.

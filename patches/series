@@ -11,3 +11,4 @@
 0010-vms-default-ca-bundle.patch
 0011-tool-vms-status-severity.patch
 0012-vms-static-zstd.patch
+0013-remote-names-vms-syntax-logicals.patch
