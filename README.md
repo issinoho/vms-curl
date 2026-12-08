@@ -41,26 +41,27 @@ VMS files in `vmsport/`.
 > outside the current directory on OpenVMS, through a name in VMS syntax or one whose first
 > part is a logical name. **The IA64 kit (v8.22.0-vms2) has no fix yet** (its build node is unavailable).
 
-**Released: [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2)** for
+**Released: [v8.23.0-vms3](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms3)** for
 x86-64 and Alpha, linked with zlib 1.4 and zstd 1.6.0 and shipping Mozilla's root store as of
 5 November 2026. IA64 stays on [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2)
 for now (its build node is unavailable); an 8.23.0 IA64 kit will follow.
 
-**Next: v8.23.0-vms3** (kits built and checked on x86-64 and Alpha, not yet released): text curl
-prints itself (`--version`, `-v`, `-w`, `-i`, error messages) came out one record per character
+**vms3** fixes text curl prints itself (`--version`, `--help`, `-v`, `-w`, `-i`, error messages),
+which came out one record per character
 when stdout was a file (`PIPE ... > file`, `DEFINE SYS$OUTPUT`, a batch log), because curl's
 `mprintf` writes a character at a time and the C RTL writes each call on unbuffered stdout as a
 record. `CURL.EXE` now turns on `DECC$STDIO_CTX_EOL` at image start (a `LIB$INITIALIZE` module,
-patch 0014); defining that logical name yourself still overrides it. Kit names: `...-V0823-0E3-1.PCSI`.
+patch 0014); defining that logical name yourself still overrides it. A binary body on stdout
+still matches `-o`. Kit names: `...-V0823-0E3-1.PCSI`.
 
 | | IA64 (OpenVMS V8.4-2L3, VSI C 7.4) | x86-64 (OpenVMS E9.2-4, VSI C 7.7) | Alpha (OpenVMS V8.4-2L2, VSI C 7.4) |
 |---|---|---|---|
 | curl version of the newest kit | 8.22.0 (8.23.0 to follow) | **8.23.0** | **8.23.0** |
 | Builds with upstream's `build_vms.com` | yes (8.22.0) | yes | yes |
-| Smoke test (HTTP, HTTPS with the default CA bundle, `--compressed` with gzip and zstd, batch output, errors, names that try to leave the directory, `--version` and binary bodies redirected to a file) | 10/10 (8.22.0) | 14/14 (vms3) | 14/14 (vms3) |
+| Smoke test (HTTP, HTTPS with the default CA bundle, `--compressed` with gzip and zstd, batch output, errors, names that try to leave the directory, `--version` and binary bodies redirected to a file) | 10/10 (8.22.0) | 14/14 | 14/14 |
 | Kit install (version, HTTPS with the kit's CA bundle, side by side with VSI's CURL kit), remove | clean (8.22.0) | clean | clean |
 | Form post from a batch job | yes (8.22.0) | yes (8.22.0; not rerun) | n/a |
-| PCSI kit | [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2): `ISSINOHO-I64VMS-VMSCURL-V0822-0E2-1.PCSI` | [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2): `ISSINOHO-X86VMS-VMSCURL-V0823-0E2-1.PCSI` | [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2): `ISSINOHO-AXPVMS-VMSCURL-V0823-0E2-1.PCSI` |
+| PCSI kit | [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2): `ISSINOHO-I64VMS-VMSCURL-V0822-0E2-1.PCSI` | [v8.23.0-vms3](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms3): `ISSINOHO-X86VMS-VMSCURL-V0823-0E3-1.PCSI` | [v8.23.0-vms3](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms3): `ISSINOHO-AXPVMS-VMSCURL-V0823-0E3-1.PCSI` |
 
 On Alpha, VSI C V7.4-002 builds with `/FLOAT=IEEE_FLOAT` (upstream's `build_vms.com` already
 detects Alpha and selects it; VSI C on Alpha defaults to G_FLOAT). The Alpha node has no Perl,
@@ -85,7 +86,7 @@ against the release's `SHA256SUMS`. A kit downloaded through a non-VMS system lo
 record format, so restore that first, then install it:
 
 ```
-$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:8192,MRS:8192,RAT:NONE) ISSINOHO-*-VMSCURL-V0823-0E2-1.PCSI
+$ SET FILE/ATTRIBUTE=(RFM:FIX,LRL:8192,MRS:8192,RAT:NONE) ISSINOHO-*-VMSCURL-V0823-0E3-1.PCSI
 $ PRODUCT INSTALL VMSCURL /PRODUCER=ISSINOHO /SOURCE=dev:[dir]
 $ @VMSCURL$ROOT:[000000]VMSCURL$SETUP.COM
 ```
@@ -95,7 +96,7 @@ It installs `CURL.EXE` under `[VMSCURL.BIN]`, the CA bundle as `[VMSCURL.SSL]CAC
 in `[VMSCURL.DOC]`, and `SYS$STARTUP:VMSCURL$STARTUP.COM`, which defines
 `VMSCURL$ROOT` (add `$ @SYS$STARTUP:VMSCURL$STARTUP.COM` to `SYS$MANAGER:SYSTARTUP_VMS.COM`
 to define it at every boot). `PRODUCT REMOVE VMSCURL` removes it and deassigns
-`VMSCURL$ROOT`. The kit's version `V8.23-0E1` is curl 8.23.0 with our patch level as the
+`VMSCURL$ROOT`. The kit's version `V8.23-0E3` is curl 8.23.0 with our patch level as the
 ECO.
 
 **Alongside VSI's CURL kit:** VSI's kit uses `[CURL]`, `CURL$ROOT` and `CURL$STARTUP.COM`;
