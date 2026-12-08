@@ -101,6 +101,30 @@ $ sev = $severity
 $ name = "body written as lines, not one character per record"
 $ gosub check_success
 $!
+$! 6b. text printed through curl's mprintf goes out in whole lines, not one
+$! character per record, when stdout is a file (patch 0014 / DECC$STDIO_CTX_EOL)
+$ define/user sys$output 'out'
+$ curl --version
+$ open/read/error=eol_done smk_f 'out'
+$ read/end_of_file=eol_close smk_f smk_line
+$eol_close:
+$ close smk_f
+$eol_done:
+$ sev = 2
+$ if f$extract(0,5,f$edit(smk_line,"TRIM")) .eqs. "curl " then sev = 1
+$ name = "curl --version to a file gives whole lines"
+$ gosub check_success
+$!
+$! 6c. a binary body on stdout redirected to a file matches the one from -o
+$ define/user sys$output [.SMOKE]BIN1.DAT
+$ curl -sS --raw -H "Accept-Encoding: gzip" https://example.com/
+$ curl -sS --raw -H "Accept-Encoding: gzip" -o [.SMOKE]BIN2.DAT https://example.com/
+$ difference/output=nla0: [.SMOKE]BIN1.DAT [.SMOKE]BIN2.DAT
+$ sev = $severity
+$ name = "binary body on redirected stdout equals the -o file"
+$ gosub check_success
+$ delete/nolog [.SMOKE]BIN1.DAT;*, [.SMOKE]BIN2.DAT;*
+$!
 $! 7. an error exit maps to a VMS error condition
 $ define/user sys$error nla0:
 $ curl -s -o nla0: http://nonexistent.invalid/
@@ -151,7 +175,7 @@ $ deassign/process SMKFILE
 $!
 $ write sys$output "SMOKE: ''pass' passed, ''fail' failed"
 $ deassign/process VMSCURL$ROOT
-$ delete/nolog [.SMOKE.SSL]*.*;*, [.SMOKE]*.TXT;*
+$ delete/nolog [.SMOKE.SSL]*.*;*, [.SMOKE]*.TXT;*, [.SMOKE]ZSTD.*;*
 $ set file/protection=o:rwed [.SMOKE]SSL.DIR, EMPTY.DIR
 $ delete/nolog [.SMOKE]SSL.DIR;, EMPTY.DIR;
 $ set file/protection=o:rwed SMOKE.DIR

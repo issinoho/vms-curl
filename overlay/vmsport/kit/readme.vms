@@ -78,6 +78,11 @@ Output
 Output to the terminal, a batch log or a mailbox is written in records,
 one per line.  Use -o file to save a response exactly as received.
 
+When the output of curl itself (--version, -v, -w, error messages) goes to
+a file, CURL.EXE enables the C RTL feature DECC$STDIO_CTX_EOL so that it is
+written in lines.  Define the logical name DECC$STDIO_CTX_EOL (DISABLE or
+ENABLE) before running curl to choose otherwise.
+
 Names from outside
 ------------------
 A name that comes from a URL or a server (-O, -OJ) and whose first part is in VMS syntax

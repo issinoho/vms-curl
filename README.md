@@ -46,11 +46,18 @@ x86-64 and Alpha, linked with zlib 1.4 and zstd 1.6.0 and shipping Mozilla's roo
 5 November 2026. IA64 stays on [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2)
 for now (its build node is unavailable); an 8.23.0 IA64 kit will follow.
 
+**Next: v8.23.0-vms3** (kits built and checked on x86-64 and Alpha, not yet released): text curl
+prints itself (`--version`, `-v`, `-w`, `-i`, error messages) came out one record per character
+when stdout was a file (`PIPE ... > file`, `DEFINE SYS$OUTPUT`, a batch log), because curl's
+`mprintf` writes a character at a time and the C RTL writes each call on unbuffered stdout as a
+record. `CURL.EXE` now turns on `DECC$STDIO_CTX_EOL` at image start (a `LIB$INITIALIZE` module,
+patch 0014); defining that logical name yourself still overrides it. Kit names: `...-V0823-0E3-1.PCSI`.
+
 | | IA64 (OpenVMS V8.4-2L3, VSI C 7.4) | x86-64 (OpenVMS E9.2-4, VSI C 7.7) | Alpha (OpenVMS V8.4-2L2, VSI C 7.4) |
 |---|---|---|---|
 | curl version of the newest kit | 8.22.0 (8.23.0 to follow) | **8.23.0** | **8.23.0** |
 | Builds with upstream's `build_vms.com` | yes (8.22.0) | yes | yes |
-| Smoke test (HTTP, HTTPS with the default CA bundle, `--compressed` with gzip and zstd, batch output, errors, names that try to leave the directory) | 10/10 (8.22.0) | 12/12 | 12/12 |
+| Smoke test (HTTP, HTTPS with the default CA bundle, `--compressed` with gzip and zstd, batch output, errors, names that try to leave the directory, `--version` and binary bodies redirected to a file) | 10/10 (8.22.0) | 14/14 (vms3) | 14/14 (vms3) |
 | Kit install (version, HTTPS with the kit's CA bundle, side by side with VSI's CURL kit), remove | clean (8.22.0) | clean | clean |
 | Form post from a batch job | yes (8.22.0) | yes (8.22.0; not rerun) | n/a |
 | PCSI kit | [v8.22.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.22.0-vms2): `ISSINOHO-I64VMS-VMSCURL-V0822-0E2-1.PCSI` | [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2): `ISSINOHO-X86VMS-VMSCURL-V0823-0E2-1.PCSI` | [v8.23.0-vms2](https://github.com/issinoho/vms-curl/releases/tag/v8.23.0-vms2): `ISSINOHO-AXPVMS-VMSCURL-V0823-0E2-1.PCSI` |
@@ -145,6 +152,7 @@ and `IF .NOT. $STATUS` work.
 | 0011 | `src/tool_vms.h`: fix `VMS_STS()` (`<` for `<<`), which set the low bit of every error exit status and made `%CURL-E-` failures severity 3 (informational), so `ON ERROR` and `$SEVERITY` tests saw success. |
 | 0012 | `build_vms.com`, `generate_config_vms_h_curl.com`: link libzstd statically from `ZSTD$ROOT` and define `HAVE_ZSTD` (`Content-Encoding: zstd`). |
 | 0013 | `src/tool_vms.c`, `tool_operhlp.c`, `tool_cb_hdr.c`: an `-O` or `-OJ` name in VMS syntax or that is a logical name led out of the directory; `./` in front. |
+| 0014 | `build_vms.com`: link `src/curl_vms_init.c` (our overlay file), a `LIB$INITIALIZE` module that enables `DECC$STDIO_CTX_EOL` unless the user defined it, so output to a file is in lines, not one character per record. |
 
 Patches 0002-0007 and 0011 fix upstream's VMS support or plain bugs and could go back to curl.
 
