@@ -1,0 +1,42 @@
+Subject: projects/vms: link src/curl_vms_init.c, which enables DECC$STDIO_CTX_EOL
+
+curl's mprintf writes a character at a time with fputc(), and the C RTL
+writes each call on an unbuffered stdout/stderr as a record of its own, so
+"curl --version > file" gave one record per character.  src/curl_vms_init.c
+(our overlay file) is a LIB$INITIALIZE module that turns on
+DECC$STDIO_CTX_EOL unless the user defined that logical.  build_vms.com
+compiles every src/*.c into CURLSRC.OLB but links only the modules it
+names, so add the new one to the /INCLUDE list of both links.
+
+--- a/projects/vms/build_vms.com	2026-12-04 23:52:00.746091445 +0000
++++ b/projects/vms/build_vms.com	2026-12-04 23:52:00.810092126 +0000
+@@ -976,11 +976,13 @@
+ $ link_dsf1 = ""
+ $ link_dsf2 = ""
+ $ tool_main = "tool_main"
++$ init_mod = "curl_vms_init"
+ $ if arch_name .nes. "VAX"
+ $ then
+ $   if parse_style .eqs. "EXTENDED"
+ $   then
+ $      tool_main = """tool_main"""
++$      init_mod = """curl_vms_init"""
+ $   endif
+ $   link_dsf1 = "/dsf=" + exedir + "CURL.DSF"
+ $   link_dsf2 = "/dsf=" + exedir + "CURL_DEBUG.DSF"
+@@ -998,13 +1000,13 @@
+ $! Make a normal image.
+ $ set ver
+ $ link 'link_map1' 'link_dsf1' /executable = 'exedir'CURL.EXE -
+-   'objdir'curlsrc.olb /library /include = ('tool_main', curlmsg), -
++   'objdir'curlsrc.olb /library /include = ('tool_main', curlmsg, 'init_mod'), -
+    'objdir'curllib.olb /library, -
+    'exedir'gnv$curl.opt/opt
+ $!
+ $! Also make a debug copy.
+ $ link/debug 'link_map2' 'link_dsf2' /executable = 'exedir'CURL_DEBUG.EXE -
+-   'objdir'curlsrc.olb /library /include = ('tool_main', curlmsg), -
++   'objdir'curlsrc.olb /library /include = ('tool_main', curlmsg, 'init_mod'), -
+    'objdir'curllib.olb /library, -
+    'exedir'gnv$curl.opt/opt
+ $ set nover
